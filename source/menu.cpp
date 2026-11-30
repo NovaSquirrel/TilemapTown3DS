@@ -31,8 +31,8 @@ char login_username[256] = "";
 char login_password[256] = "";
 bool guest_login = false;
 
-char login_hostname[256] = "novasquirrel.com";
-char login_path[256]     = "/townws/";
+char login_hostname[256] = "tilemap.town";
+char login_path[256]     = "/ws/";
 char login_port[6]       = "443";
 
 // ----------------------------------------------
@@ -249,8 +249,8 @@ bool main_menu() {
 					redraw_menu = true;
 					break;
 				case 6: // Reset server details
-					strcpy(login_hostname, "novasquirrel.com");
-					strcpy(login_path,     "/townws/");
+					strcpy(login_hostname, "tilemap.town");
+					strcpy(login_path,     "/ws/");
 					strcpy(login_port,     "443");
 					settings_changed = true;
 					redraw_menu = true;
