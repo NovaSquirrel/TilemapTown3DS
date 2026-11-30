@@ -1,9 +1,13 @@
 #include <stdbool.h>
-
 #include <3ds.h>
 #include <citro2d.h>
 #include <citro3d.h>
 #include <tex3ds.h>
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
 /*
 Copyright (c) 2018, 2023 Adrian "asie" Siekierka
@@ -37,3 +41,15 @@ WITH REGARD TO THIS SOFTWARE.
 
 int clamp(int val, int min, int max);
 int next_power_of_two(int val);
+
+/*
+Copyright 2026, NovaSquirrel
+
+Copying and distribution of this file, with or without modification, are permitted in any medium without royalty, provided the copyright notice and this notice are preserved. This file is offered as-is, without any warranty.
+*/
+
+Tex3DS_SubTexture calc_subtexture(int width, int height, int tile_width, int tile_height, int tile_x, int tile_y);
+
+#ifdef __cplusplus
+}
+#endif

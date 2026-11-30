@@ -18,13 +18,13 @@
  */
 #include "town.hpp"
 #include "keyboard.h"
+#include "vwf.h"
 
 int network_init();
 void network_finish();
 void http_png_callback(const char *url, uint8_t *memory, size_t size, TilemapTownClient *client, void *userdata);
 
 bool main_menu();
-void show_keyboard(TilemapTownClient *client);
 const char *prompt_for_text(const char *hint, const char *initial);
 
 extern int texture_loaded_yet;
@@ -34,6 +34,10 @@ extern C3D_Tex loaded_texture;
 extern char login_hostname[256];
 extern char login_path[256];
 extern char login_port[6];
+
+#define KEYBOARD_INPUT_BUFFER_SIZE 512
+char keyboard_input_buffer[KEYBOARD_INPUT_BUFFER_SIZE] = "";
+int keyboard_input_buffer_index = 0;
 
 void wait_for_key() {
 	// Just wait for keys and then exit
@@ -61,6 +65,7 @@ int main(int argc, char* argv[]) {
 	C3D_RenderTarget* bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 	bool want_to_exit = false;
 
+	// Initialize various systems
 	if (R_FAILED(romfsInit())) {
 		printf("romfsInit call failed!\n");
 		wait_for_key();
@@ -73,6 +78,11 @@ int main(int argc, char* argv[]) {
 	}
 	if(!keyboard_init()) {
 		printf("keyboard init failed!\n");
+		wait_for_key();
+		goto cleanup;
+	}
+	if(!vwf_init()) {
+		printf("vwf init failed!\n");
 		wait_for_key();
 		goto cleanup;
 	}
@@ -93,12 +103,29 @@ int main(int argc, char* argv[]) {
 
 		// --------------------------------------------------------------
 
+		vwf_clear();
+		vwf_log("Connected!\n");
+
 		// Main loop
-		while (aptMainLoop() && client.connected) {
+		while(aptMainLoop() && client.connected) {
 			//gspWaitForVBlank();
 			//gfxSwapBuffers();
 			hidScanInput();
-			keyboard_update();
+			int key = keyboard_update();
+			if(key >= 32 && key < 127 && (keyboard_input_buffer_index+1) < KEYBOARD_INPUT_BUFFER_SIZE) {
+				keyboard_input_buffer[keyboard_input_buffer_index++] = key;
+				keyboard_input_buffer[keyboard_input_buffer_index] = 0;
+			} else if(key == 13 && keyboard_input_buffer_index) {
+				client.handle_keyboard_input(keyboard_input_buffer);
+				keyboard_input_buffer[0] = 0;
+				keyboard_input_buffer_index = 0;
+			} else if(key == 8 && keyboard_input_buffer_index) {
+				keyboard_input_buffer_index--;
+				keyboard_input_buffer[keyboard_input_buffer_index] = 0;
+			} else if(key == 127) {
+				keyboard_input_buffer[0] = 0;
+				keyboard_input_buffer_index = 0;
+			}
 
 			client.network_update();
 			
@@ -106,7 +133,7 @@ int main(int argc, char* argv[]) {
 			u32 kDown       = hidKeysDown();
 			u32 kDownRepeat = hidKeysDownRepeat();
 			if(kDown & KEY_B) {
-				printf("How many tiles: %d %d\n", client.tileset.size(), client.json_tileset.size());
+				vwf_log("How many tiles: %d %d\n", client.tileset.size(), client.json_tileset.size());
 			}
 			//if(kDown & KEY_X) {
 			//	show_keyboard(&client);
@@ -137,10 +164,13 @@ int main(int argc, char* argv[]) {
 			client.update_camera(0, 0);
 			client.draw_map(round(client.camera_x), round(client.camera_y));
 
-			C2D_TargetClear(bottom, C2D_Color32(0, 0, 0, 255));
-			C2D_SceneBegin(bottom);
-			keyboard_draw();
-
+			if(keyboard_needs_draw() || vwf_needs_draw() || key) {
+				C2D_TargetClear(bottom, C2D_Color32(0, 0, 0, 255));
+				C2D_SceneBegin(bottom);
+				vwf_draw();
+				vwf_draw_string(4, 8*16, keyboard_input_buffer);
+				keyboard_draw();
+			}
 			C3D_FrameEnd(0);
 		}
 
@@ -153,6 +183,7 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
+	vwf_exit();
 	keyboard_exit();
 cleanup:
 	network_finish();
