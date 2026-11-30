@@ -19,6 +19,7 @@
 #include "town.hpp"
 #include "cJSON.h"
 #include <stdarg.h>
+#include "vwf.h"
 
 #define protocol_command_as_int(a,b,c) (a) | (b<<8) | (c<<16)
 
@@ -332,7 +333,7 @@ void TilemapTownClient::websocket_message(const char *text, size_t length) {
 			json = cJSON_ParseWithLength(text+4, length-4);
 		}
 	}
-	// printf("Received %c%c%c\n", text[0], text[1], text[2]);
+	// vwf_log("Received %c%c%c\n", text[0], text[1], text[2]);
 
 	switch(protocol_command_as_int(text[0], text[1], text[2])) {
 		case protocol_command_as_int('P', 'I', 'N'):
@@ -825,7 +826,8 @@ void TilemapTownClient::websocket_message(const char *text, size_t length) {
 				break;
 			std::string username = json_as_string(i_username);
 			bool b_receive = cJSON_IsTrue(i_receive);
-			printf("\x1b[32m%s[%s(%s)] %s\x1b[0m\n", b_receive?"<--":"-->", i_name, username.c_str(), i_text);
+			//vwf_log("\x1b[32m%s[%s(%s)] %s\x1b[0m\n", b_receive?"<--":"-->", i_name, username.c_str(), i_text);
+			vwf_log("%s[%s(%s)] %s\n", b_receive?"<--":"-->", i_name, username.c_str(), i_text);
 			break;
 		}
 
@@ -833,7 +835,7 @@ void TilemapTownClient::websocket_message(const char *text, size_t length) {
 		{
 			const char *i_text = get_json_string(json, "text");
 			if(i_text)
-				printf("\x1b[31m%s\x1b[0m\n", i_text);
+				vwf_log("Error: %s\n", i_text);
 			break;
 		}
 
@@ -849,16 +851,19 @@ void TilemapTownClient::websocket_message(const char *text, size_t length) {
 			if(i_text) {
 				if(i_name) {
 					if(i_text[0] == '/' && i_text[1] == 'm' && i_text[2] == 'e' && i_text[3] == ' ') {
-						printf("* %s %s\n", i_name, i_text+4);
+						vwf_log("* %s %s\n", i_name, i_text+4);
 					} else if(i_text[0] == '/' && i_text[1] == 'o' && i_text[2] == 'o' && i_text[3] == 'c' && i_text[4] == ' ') {
-						printf("\x1b[34m[OOC] %s: %s\x1b[0m\n", i_name, i_text+5);
+						//vwf_log("\x1b[34m[OOC] %s: %s\x1b[0m\n", i_name, i_text+5);
+						vwf_log("[OOC] %s: %s\n", i_name, i_text+5);
 					} else if(i_text[0] == '/' && i_text[1] == 's' && i_text[2] == 'p' && i_text[3] == 'o' && i_text[4] == 'o' && i_text[5] == 'f' && i_text[6] == ' ') {
-						printf("* %s \x1b[34m(by %s)\x1b[0m\n", i_text+7, i_name);
+						//vwf_log("* %s \x1b[34m(by %s)\x1b[0m\n", i_text+7, i_name);
+						vwf_log("* %s (by %s)\n", i_text+7, i_name);
 					} else {
-						printf("<%s> %s\n", i_name, i_text);
+						vwf_log("<%s> %s\n", i_name, i_text);
 					}
 				} else {
-					printf("\x1b[35m%s\x1b[0m\n", i_text);
+					//vwf_log("\x1b[35m%s\x1b[0m\n", i_text);
+					vwf_log("! %s\n", i_text);
 				}
 			}
 			break;

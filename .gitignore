@@ -35,3 +35,5 @@
 *.smdh
 *.map
 *.lst
+/build
+/romfs

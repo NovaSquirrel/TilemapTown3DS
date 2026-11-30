@@ -5,6 +5,7 @@
 
 Tilemap Town 3DS executables include the following open source libraries:
 
+* [keyboard from uxnds](https://github.com/asiekierka/uxnds) by asiekierka - MIT
 * [crt0](https://github.com/devkitPro/devkitarm-crtls/blob/master/3dsx_crt0.s) - MPLv2
 * [newlib](https://sourceware.org/newlib/) - BSD-like licenses
 * [libctru](https://github.com/devkitPro/libctru) - zlib

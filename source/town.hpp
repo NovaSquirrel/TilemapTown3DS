@@ -109,8 +109,8 @@ struct LoadedTextureInfo {
 	#define MULTI_TEXTURE_CELL_HEIGHT 512
 	#define MULTI_TEXTURE_CELL_WIDTH_IN_TILES (512/16)
 	#define MULTI_TEXTURE_CELL_HEIGHT_IN_TILES (512/16)
-	#define MULTI_TEXTURE_COLUMNS 4
-	#define MULTI_TEXTURE_ROWS 4
+	#define MULTI_TEXTURE_COLUMNS 6
+	#define MULTI_TEXTURE_ROWS 6
 	C3D_Tex* texture[MULTI_TEXTURE_COLUMNS][MULTI_TEXTURE_ROWS];
 
 	bool image_for_xy(C2D_Image *image, Tex3DS_SubTexture *subtexture, int tile_x, int tile_y, bool quadrant);
@@ -260,6 +260,7 @@ public:
 	Entity *your_entity();
 	void turn_player(int direction);
 	void move_player(int offset_x, int offset_y);
+	void handle_keyboard_input(const char *text);
 
 	// Utility
 	bool is_turf_autotile_match(MapTileInfo *turf, int x, int y);

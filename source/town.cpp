@@ -18,6 +18,7 @@
  */
 #include "town.hpp"
 #include "cJSON.h"
+#include "vwf.h"
 
 using namespace std;
 
@@ -30,6 +31,34 @@ void TownMap::init_map(int width, int height) {
 	this->height = height;
 	this->cells.clear();
 	this->cells.resize(width * height);
+}
+
+void TilemapTownClient::handle_keyboard_input(const char *text) {
+	if(!strcmp(text, "/clear")) {
+		vwf_clear();
+	} else {
+		cJSON *json = cJSON_CreateObject();
+		if(text[0] == '/') {
+			if(text[1] == '/') {
+				cJSON_AddStringToObject(json, "text", text + 1);
+				this->websocket_write("MSG", json);
+			} else if(
+					// TODO: Do this in a way that looks cleaner??
+					(text[1] == 'm' && text[2] == 'e'  && text[3] == ' ') ||
+					(text[1] == 'o' && text[2] == 'o'  && text[3] == 'c' && text[4] == ' ') ||
+					(text[1] == 's' && text[2] == 'p'  && text[3] == 'o' && text[4] == 'o' && text[5] == 'f' && text[6] == ' ')) {
+				cJSON_AddStringToObject(json, "text", text);
+				this->websocket_write("MSG", json);
+			} else {
+				cJSON_AddStringToObject(json, "text", text + 1);
+				this->websocket_write("CMD", json);
+			}
+		} else {
+			cJSON_AddStringToObject(json, "text", text);
+			this->websocket_write("MSG", json);
+		}
+		cJSON_Delete(json);
+	}
 }
 
 // .-------------------------------------------------------
@@ -285,7 +314,8 @@ void TilemapTownClient::move_player(int offset_x, int offset_y) {
 
 		turf = cell->turf.get(this);
 		if(turf && turf->type == MAP_TILE_SIGN) {
-			printf("\x1b[35m%s says: %s\x1b[0m\n", (turf->name=="sign" || turf->name.empty()) ? "The sign" : turf->name.c_str(), turf->message.c_str());
+			//vwf_log("\x1b[35m%s says: %s\x1b[0m\n", (turf->name=="sign" || turf->name.empty()) ? "The sign" : turf->name.c_str(), turf->message.c_str());
+			vwf_log("%s says: %s\n", (turf->name=="sign" || turf->name.empty()) ? "The sign" : turf->name.c_str(), turf->message.c_str());
 		}
 		if(turf && (turf->walls & dense_wall_bit) && !this->walk_through_walls) {
 			// Go back
@@ -301,7 +331,8 @@ void TilemapTownClient::move_player(int offset_x, int offset_y) {
 			if(!obj)
 				continue;
 			if(obj->type == MAP_TILE_SIGN) {
-				printf("\x1b[35m%s says: %s\x1b[0m\n", (obj->name=="sign" || obj->name.empty()) ? "The sign" : obj->name.c_str(), obj->message.c_str());
+				//vwf_log("\x1b[35m%s says: %s\x1b[0m\n", (obj->name=="sign" || obj->name.empty()) ? "The sign" : obj->name.c_str(), obj->message.c_str());
+				vwf_log("%s says: %s\n", (obj->name=="sign" || obj->name.empty()) ? "The sign" : obj->name.c_str(), obj->message.c_str());
 			}
 			if((obj->walls & dense_wall_bit) && !this->walk_through_walls) {
 				if(!bumped) {

@@ -17,32 +17,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "town.hpp"
+#include "util.h"
 #include <algorithm>
 #include <png.h>
-
-Tex3DS_SubTexture calc_subtexture(int width, int height, int tile_width, int tile_height, int tile_x, int tile_y) {
-	Tex3DS_SubTexture out;
-	out.width  = tile_width;
-	out.height = tile_height;
-
-	float one_tile_x = (width / tile_width);
-	float one_tile_y = (height / tile_height);
-	out.left   = (float)(tile_x+0)/one_tile_x;
-	out.bottom = (float)(tile_y+0)/one_tile_y;
-	out.right  = (float)(tile_x+1)/one_tile_x;
-	out.top    = (float)(tile_y+1)/one_tile_y;
-	return out;
-}
-
-static u32 next_power_of_two(u32 v) {
-	v--;
-	v |= v >> 1;
-	v |= v >> 2;
-	v |= v >> 4;
-	v |= v >> 8;
-	v |= v >> 16;
-	return v + 1;
-}
 
 // LUT from http://problemkaputt.de/gbatek-3ds-video-texture-swizzling.htm
 static u8 swizzle_lut[64] = {
@@ -527,11 +504,9 @@ void TilemapTownClient::draw_map(int camera_x, int camera_y) {
 					case 4: frame_y = entity->direction_4 / 2; break;
 					case 8: frame_y = entity->direction; break;
 				}
-				switch(tileset_width / 32) { // Frames per direction
-					case 2: frame_x = (is_walking * 1); break;
-					case 4: frame_x = (is_walking * 2) + ((tenth_of_second_counter/2) & 1); break;
-					case 6: frame_x = (is_walking * 3) + ((tenth_of_second_counter/2) % 3); break;
-					case 8: frame_x = (is_walking * 4) + ((tenth_of_second_counter/2) & 3); break;
+				if(tileset_width > 32) {
+					int frame_count = tileset_width / 32;
+					frame_x = (is_walking * (frame_count/2)) + ((tenth_of_second_counter/2) % (frame_count/2));
 				}
 
 				Tex3DS_SubTexture subtexture = calc_subtexture(image->tex->width, image->tex->height, 32, 32, frame_x, frame_y);

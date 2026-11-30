@@ -31,8 +31,8 @@ char login_username[256] = "";
 char login_password[256] = "";
 bool guest_login = false;
 
-char login_hostname[256] = "novasquirrel.com";
-char login_path[256]     = "/townws/";
+char login_hostname[256] = "tilemap.town";
+char login_path[256]     = "/ws/";
 char login_port[6]       = "443";
 
 // ----------------------------------------------
@@ -249,8 +249,8 @@ bool main_menu() {
 					redraw_menu = true;
 					break;
 				case 6: // Reset server details
-					strcpy(login_hostname, "novasquirrel.com");
-					strcpy(login_path,     "/townws/");
+					strcpy(login_hostname, "tilemap.town");
+					strcpy(login_path,     "/ws/");
 					strcpy(login_port,     "443");
 					settings_changed = true;
 					redraw_menu = true;
@@ -281,4 +281,36 @@ bool main_menu() {
 	if(settings_changed)
 		save_settings();
 	return true;
+}
+
+// ----------------------------------------------
+
+SwkbdState swkbd;
+char keyboard_text_buffer[1024];
+SwkbdStatusData swkbdStatus;
+SwkbdLearningData swkbdLearning;
+bool reload_keyboard = false;
+
+SwkbdButton keyboard_prompt_common(const char *hint, const char *submit, const char *initial, size_t limit) {
+	swkbdInit(&swkbd, SWKBD_TYPE_NORMAL, 2, -1);
+	swkbdSetInitialText(&swkbd, initial ? initial : "");
+	if(hint)
+		swkbdSetHintText(&swkbd, hint);
+	swkbdSetButton(&swkbd, SWKBD_BUTTON_LEFT, "Cancel", false);
+	swkbdSetButton(&swkbd, SWKBD_BUTTON_RIGHT, submit, true);
+	swkbdSetFeatures(&swkbd, SWKBD_PREDICTIVE_INPUT);
+	bool reload = false;
+	swkbdSetStatusData(&swkbd, &swkbdStatus, reload, true);
+	swkbdSetLearningData(&swkbd, &swkbdLearning, reload, true);
+	reload = true;
+	return swkbdInputText(&swkbd, keyboard_text_buffer, limit ? limit : sizeof(keyboard_text_buffer));
+}
+
+const char *prompt_for_text(const char *hint, const char *initial, size_t limit) {
+	SwkbdButton button = keyboard_prompt_common(hint, "Submit", initial, limit);
+	if(button == SWKBD_BUTTON_CONFIRM && keyboard_text_buffer[0]) {
+		return keyboard_text_buffer;
+	} else {
+		return NULL;
+	}
 }
