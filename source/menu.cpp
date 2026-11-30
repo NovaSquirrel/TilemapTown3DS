@@ -282,3 +282,35 @@ bool main_menu() {
 		save_settings();
 	return true;
 }
+
+// ----------------------------------------------
+
+SwkbdState swkbd;
+char keyboard_text_buffer[1024];
+SwkbdStatusData swkbdStatus;
+SwkbdLearningData swkbdLearning;
+bool reload_keyboard = false;
+
+SwkbdButton keyboard_prompt_common(const char *hint, const char *submit, const char *initial, size_t limit) {
+	swkbdInit(&swkbd, SWKBD_TYPE_NORMAL, 2, -1);
+	swkbdSetInitialText(&swkbd, initial ? initial : "");
+	if(hint)
+		swkbdSetHintText(&swkbd, hint);
+	swkbdSetButton(&swkbd, SWKBD_BUTTON_LEFT, "Cancel", false);
+	swkbdSetButton(&swkbd, SWKBD_BUTTON_RIGHT, submit, true);
+	swkbdSetFeatures(&swkbd, SWKBD_PREDICTIVE_INPUT);
+	bool reload = false;
+	swkbdSetStatusData(&swkbd, &swkbdStatus, reload, true);
+	swkbdSetLearningData(&swkbd, &swkbdLearning, reload, true);
+	reload = true;
+	return swkbdInputText(&swkbd, keyboard_text_buffer, limit ? limit : sizeof(keyboard_text_buffer));
+}
+
+const char *prompt_for_text(const char *hint, const char *initial, size_t limit) {
+	SwkbdButton button = keyboard_prompt_common(hint, "Submit", initial, limit);
+	if(button == SWKBD_BUTTON_CONFIRM && keyboard_text_buffer[0]) {
+		return keyboard_text_buffer;
+	} else {
+		return NULL;
+	}
+}

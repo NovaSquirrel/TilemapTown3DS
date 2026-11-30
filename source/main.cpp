@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "town.hpp"
+#include "keyboard.h"
 
 int network_init();
 void network_finish();
@@ -57,14 +58,25 @@ int main(int argc, char* argv[]) {
 	hidSetRepeatParameters(20, 10);
 
 	C3D_RenderTarget* top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+	C3D_RenderTarget* bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 	bool want_to_exit = false;
 
+	if (R_FAILED(romfsInit())) {
+		printf("romfsInit call failed!\n");
+		wait_for_key();
+		goto cleanup;
+	}
 	if(network_init() == 0) {
 		printf("network_init call failed!\n");
 		wait_for_key();
 		goto cleanup;
 	}
-
+	if(!keyboard_init()) {
+		printf("keyboard init failed!\n");
+		wait_for_key();
+		goto cleanup;
+	}
+	
 	while(!want_to_exit) {
 		if(!main_menu())
 			break;
@@ -75,7 +87,9 @@ int main(int argc, char* argv[]) {
 			wait_for_key();
 			continue;
 		}
-		puts("Connected! Press X to chat.");
+		// Connected, so the bottom screen will be for the keyboard instead of a text console
+		consoleClear();
+		gfxInitDefault(); // Change framebuffer format back to the default
 
 		// --------------------------------------------------------------
 
@@ -84,6 +98,7 @@ int main(int argc, char* argv[]) {
 			//gspWaitForVBlank();
 			//gfxSwapBuffers();
 			hidScanInput();
+			keyboard_update();
 
 			client.network_update();
 			
@@ -93,9 +108,9 @@ int main(int argc, char* argv[]) {
 			if(kDown & KEY_B) {
 				printf("How many tiles: %d %d\n", client.tileset.size(), client.json_tileset.size());
 			}
-			if(kDown & KEY_X) {
-				show_keyboard(&client);
-			}
+			//if(kDown & KEY_X) {
+			//	show_keyboard(&client);
+			//}
 
 			client.walk_through_walls = (kHeld & KEY_Y); // Temporary
 
@@ -116,10 +131,15 @@ int main(int argc, char* argv[]) {
 
 			// Render the scene
 			C3D_FrameBegin(C3D_FRAME_SYNCDRAW); // vsync
+
 			C2D_TargetClear(top, C2D_Color32(0, 0, 0, 255));
 			C2D_SceneBegin(top);
 			client.update_camera(0, 0);
 			client.draw_map(round(client.camera_x), round(client.camera_y));
+
+			C2D_TargetClear(bottom, C2D_Color32(0, 0, 0, 255));
+			C2D_SceneBegin(bottom);
+			keyboard_draw();
 
 			C3D_FrameEnd(0);
 		}
@@ -133,10 +153,12 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
+	keyboard_exit();
 cleanup:
 	network_finish();
 	C2D_Fini();
 	C3D_Fini();
 	gfxExit();
+	romfsExit();
 	return 0;
 }
