@@ -171,6 +171,7 @@ int pic_from_json(cJSON *json, struct Pic *out) {
 	cJSON *i_sheet = cJSON_GetArrayItem(json, 0);
 	cJSON *i_x     = cJSON_GetArrayItem(json, 1);
 	cJSON *i_y     = cJSON_GetArrayItem(json, 2);
+	out->ready_to_draw = false;
 
 	if(cJSON_IsNumber(i_x) && cJSON_IsNumber(i_y)) {
 		out->x = i_x->valueint;
